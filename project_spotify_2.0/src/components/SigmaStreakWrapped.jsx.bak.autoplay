@@ -1,0 +1,144 @@
+import { useEffect, useRef, useState } from "react";
+
+const DAYS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+const FALLBACK =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#18181b"/><circle cx="200" cy="200" r="130" fill="#27272a"/><circle cx="200" cy="200" r="56" fill="#09090b"/></svg>'
+  );
+
+function getTier(d, bestStreak = 1) {
+  if (d <= 0)
+    return { tag: "PADAM", rim: "#475569", body: "#1e293b", core: "0", accent: "#64748b", pill: "linear-gradient(90deg,#1e293b,#334155)", btnBg: "#27272a", btnTxt: "#cbd5e1", btnShadow: "0 4px 0 #09090b", glow: "none", msg: "Streak belum jalan. Putar 1 lagu buat nyalain api." };
+  if (d < 3)
+    return { tag: "API MENYALA • DAY 1", rim: "#fde047", body: "#ea580c", core: ".5", accent: "#fb923c", pill: "linear-gradient(90deg,#fbbf24,#f97316,#ea580c)", btnBg: "linear-gradient(90deg,#fbbf24,#f97316,#ea580c)", btnTxt: "#09090b", btnShadow: "0 4px 0 #9a3412", glow: "drop-shadow(0 0 13px rgba(251,146,60,.4))", msg: "Api udah nyala dari Day 1! Lanjut ke 3 hari." };
+  if (d < 7)
+    return { tag: "API DASAR", rim: "#fbbf24", body: "#ea580c", core: ".65", accent: "#fb923c", pill: "linear-gradient(90deg,#fbbf24,#f97316,#ea580c)", btnBg: "linear-gradient(90deg,#fbbf24,#f97316,#ea580c)", btnTxt: "#09090b", btnShadow: "0 4px 0 #9a3412", glow: "drop-shadow(0 0 15px rgba(249,115,22,.45))", msg: "Api dasar nyala! Lanjut ke 7 hari buat api agak panas." };
+  if (d < 14)
+    return { tag: "API AGAK PANAS", rim: "#fef08a", body: "#dc2626", core: ".85", accent: "#f97316", pill: "linear-gradient(90deg,#fde047,#f97316,#ef4444)", btnBg: "linear-gradient(90deg,#fde047,#f97316,#ef4444)", btnTxt: "#09090b", btnShadow: "0 4px 0 #991b1b", glow: "drop-shadow(0 0 18px rgba(239,68,68,.5))", msg: "Api makin panas! Lanjut ke 14 hari buat api membara." };
+  if (d < 30)
+    return { tag: "API MEMBARA", rim: "#ffffff", body: "#991b1b", core: "1", accent: "#facc15", pill: "linear-gradient(90deg,#facc15,#f97316,#b91c1c)", btnBg: "linear-gradient(90deg,#facc15,#f97316,#b91c1c)", btnTxt: "#09090b", btnShadow: "0 4px 0 #7f1d1d", glow: "drop-shadow(0 0 22px rgba(250,204,21,.55))", msg: "Api membara! Menuju 30 hari buat api ungu 1 bulan." };
+  if (d < 365)
+    return { tag: "API UNGU 1 BULAN", rim: "#f3e8ff", body: "#581c87", core: "1", accent: "#c084fc", pill: "linear-gradient(90deg,#7e22ce,#a855f7,#d8b4fe)", btnBg: "linear-gradient(90deg,#7e22ce,#a855f7,#d8b4fe)", btnTxt: "#09090b", btnShadow: "0 4px 0 #4c1d95", glow: "drop-shadow(0 0 24px rgba(168,85,247,.62))", msg: "Api ungu 1 bulan nyala! Target 365 hari (1 tahun) api monokrom." };
+  return { tag: "API MONOKROM • 1 TAHUN", rim: "#ffffff", body: "#18181b", core: "1", accent: "#e4e4e7", pill: "linear-gradient(90deg,#27272a,#71717a,#f4f4f6)", btnBg: "linear-gradient(90deg,#27272a,#71717a,#f4f4f6)", btnTxt: "#09090b", btnShadow: "0 4px 0 #18181b", glow: "drop-shadow(0 0 22px rgba(255,255,255,.45))", msg: `1 tahun penuh api monokrom! Rekor: ${Math.max(d, bestStreak)} hari.` };
+}
+
+export default function SigmaStreakWrapped({ username = "" }) {
+  const [stats, setStats] = useState({
+    streakDays: 1, bestStreak: 1, last7Days: [false, false, false, false, false, false, true],
+    totalMinutes: 0, totalPlays: 0, topTrack: "Belum ada lagu teratas", topArtist: "Σ-Music",
+    topAlbum: "", topVibe: "Sigma Listener", topCoverUrl: "",
+  });
+  const [open, setOpen] = useState(false);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const touchStartX = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    const qs = username ? `?username=${encodeURIComponent(username)}` : "";
+    fetch(`/api/wrapped-stats${qs}`, { credentials: "include" })
+      .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then((data) => {
+        if (!active || !data) return;
+        const top = data.top_track || {};
+        setStats((prev) => ({
+          ...prev,
+          streakDays: Number(data.streak_days ?? data.streak ?? prev.streakDays),
+          bestStreak: Number(data.best_streak ?? prev.bestStreak),
+          last7Days: Array.isArray(data.last_7_days) ? data.last_7_days : prev.last7Days,
+          totalMinutes: Number(data.total_minutes ?? prev.totalMinutes),
+          totalPlays: Number(data.total_plays ?? prev.totalPlays),
+          topTrack: top.title || data.top_track_title || prev.topTrack,
+          topArtist: top.artist || data.top_artist || prev.topArtist,
+          topAlbum: top.album || data.top_album || prev.topAlbum,
+          topVibe: data.top_vibe || prev.topVibe,
+          topCoverUrl: top.cover || top.cover_url || data.top_cover_url || prev.topCoverUrl,
+        }));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [username]);
+
+  const tier = getTier(stats.streakDays, stats.bestStreak);
+  const cover = (stats.topCoverUrl || "").trim() || FALLBACK;
+  const best = Math.max(stats.streakDays, stats.bestStreak);
+  const slides = [
+    { k: "LAGU TERATAS KAMU", h: stats.topTrack, n: null, s: `${stats.topArtist}${stats.topAlbum ? ` • Album: ${stats.topAlbum}` : ""} — latar belakang blur monokrom dari cover lagu kamu.`, showBadge: true },
+    { k: "TOTAL WAKTU DENGAR", h: "Waktu kamu bersama Σ-Music", n: `${stats.totalMinutes.toLocaleString("id-ID")} mnt`, s: `Dari ${stats.totalPlays.toLocaleString("id-ID")} sesi putar di MonoPlay.` },
+    { k: "ARTIS FAVORIT", h: stats.topArtist, n: null, s: `Paling sering diputar lewat lagu "${stats.topTrack}".` },
+    { k: "STREAK & VIBE", h: stats.topVibe, n: `${best.toLocaleString("id-ID")} hari`, s: `Rekor terbaik (${getTier(best, stats.bestStreak).tag}).` },
+  ];
+
+  const today = new Date().getDay();
+  const week = stats.last7Days.slice(0, 7);
+  const currentSlide = slides[slideIdx] || slides[0];
+
+  return (
+    <div style={{ display: "grid", placeItems: "center", padding: 16 }}>
+      <main style={{ width: "min(400px,100%)", minHeight: "min(720px,88vh)", background: "radial-gradient(circle at 50% 24%,rgba(255,255,255,.05),transparent 60%),#0d1317", border: "1px solid rgba(255,255,255,.12)", borderRadius: 26, padding: "24px 20px 20px", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 18, color: "#f4f6f8", fontFamily: "system-ui,-apple-system,sans-serif" }}>
+        <section style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 6 }}>
+          <div style={{ position: "relative", width: 132, height: 146, display: "grid", placeItems: "center", marginBottom: 6 }}>
+            <div style={{ position: "absolute", bottom: 6, width: 76, height: 18, borderRadius: 999, background: "rgba(0,0,0,.55)", filter: "blur(2px)" }} />
+            <svg viewBox="0 0 100 116" style={{ position: "relative", zIndex: 2, width: 112, height: 128, filter: tier.glow }}>
+              <path d="M62 8 C63 23 53 31 46 39 C43 32 42 25 44 19 C28 28 18 44 19 63 C20 87 35 103 55 103 C76 103 90 86 90 62 C90 39 76 22 62 8 Z" fill={tier.rim} />
+              <path d="M58 24 C58 35 51 42 45 48 C43 43 42 38 43 34 C31 42 25 53 26 67 C27 84 38 95 55 95 C71 95 81 82 81 65 C81 47 69 34 58 24 Z" fill={tier.body} />
+              <path d="M53 56 C44 65 40 75 42 84 C44 92 50 96 58 96 C66 96 72 89 72 80 C72 71 66 63 60 57 C58 61 56 64 53 65 C53 61 53 58 53 56 Z" fill="#fffbeb" opacity={tier.core} />
+            </svg>
+          </div>
+          <h1 style={{ margin: 0, fontSize: "clamp(54px,14vw,72px)", fontWeight: 900, lineHeight: 1, color: tier.accent }}>{stats.streakDays.toLocaleString("id-ID")}</h1>
+          <p style={{ margin: 0, fontSize: "clamp(22px,6vw,28px)", fontWeight: 800, lineHeight: 1.15, color: tier.accent }}>hari streak</p>
+          <span style={{ marginTop: 4, fontSize: 11, fontWeight: 800, letterSpacing: ".08em", padding: "4px 10px", borderRadius: 999, background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.12)", color: "#e2e8f0" }}>{tier.tag}</span>
+          <div style={{ marginTop: 16, width: "100%", maxWidth: 330 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 4, marginBottom: 8, fontSize: 12, fontWeight: 700, color: "#94a3b8" }}>
+              {week.map((_, i) => (<span key={i} style={{ color: i === 6 ? tier.accent : undefined }}>{DAYS[(today - (6 - i) + 7) % 7]}</span>))}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", alignItems: "center", padding: "8px 10px", borderRadius: 18, background: tier.pill }}>
+              {week.map((lit, i) => (
+                <span key={i} style={{ display: "grid", placeItems: "center", height: 26 }}>
+                  <span style={{ width: 22, height: 22, borderRadius: 999, display: "grid", placeItems: "center", fontSize: 12, fontWeight: 900, background: lit ? "rgba(15,23,42,.72)" : "rgba(255,255,255,.12)", color: lit ? "#fff" : "transparent" }}>{lit ? "✓" : ""}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+          <p style={{ margin: "14px 0 0", maxWidth: 295, fontSize: 13.5, lineHeight: 1.45, color: "#cbd5e1" }}>{tier.msg} <b style={{ color: tier.accent }}>{stats.streakDays >= 7 ? "Perfect Streak" : "Sigma Streak"}</b>.</p>
+        </section>
+        <button type="button" onClick={() => { setSlideIdx(0); setOpen(true); }} style={{ width: "100%", border: 0, borderRadius: 14, padding: "13px 16px", fontSize: 13.5, fontWeight: 800, letterSpacing: ".05em", textTransform: "uppercase", cursor: "pointer", background: tier.btnBg, color: tier.btnTxt, boxShadow: tier.btnShadow }}>Sigma Wrapped</button>
+      </main>
+      {open && (
+        <div onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(4,5,8,.9)", backdropFilter: "blur(12px)", display: "grid", placeItems: "center", padding: 14 }}>
+          <div onTouchStart={(e) => { touchStartX.current = e.changedTouches[0].clientX; }} onTouchEnd={(e) => { const dx = e.changedTouches[0].clientX - touchStartX.current; if (dx < -45 && slideIdx < slides.length - 1) setSlideIdx((s) => s + 1); if (dx > 45 && slideIdx > 0) setSlideIdx((s) => s - 1); }} style={{ position: "relative", overflow: "hidden", width: "min(400px,100%)", minHeight: "min(640px,88vh)", borderRadius: 26, padding: 18, background: "#09090c", border: "1px solid rgba(255,255,255,.22)", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 14, color: "#fff" }}>
+            <div style={{ position: "absolute", inset: -26, zIndex: 0, backgroundImage: `url("${cover}")`, backgroundSize: "cover", backgroundPosition: "center", filter: "grayscale(100%) blur(26px) contrast(1.08) brightness(.72)", transform: "scale(1.12)" }} />
+            <div style={{ position: "absolute", inset: 0, zIndex: 1, background: "linear-gradient(180deg,rgba(7,7,10,.7),rgba(7,7,10,.48) 50%,rgba(7,7,10,.84))" }} />
+            <div style={{ position: "relative", zIndex: 2, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 14 }}>
+              <div>
+                <div style={{ display: "grid", gridTemplateColumns: `repeat(${slides.length},1fr)`, gap: 6 }}>
+                  {slides.map((_, i) => (<div key={i} style={{ height: 3, borderRadius: 999, background: i <= slideIdx ? "#fff" : "rgba(255,255,255,.2)" }} />))}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 10 }}>
+                  <span style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: ".1em", padding: "5px 10px", borderRadius: 999, background: "rgba(10,10,14,.65)", border: "1px solid rgba(255,255,255,.18)" }}>Σ-MUSIC • WRAPPED</span>
+                  <button type="button" onClick={() => setOpen(false)} style={{ width: 32, height: 32, borderRadius: 999, border: "1px solid rgba(255,255,255,.18)", background: "rgba(10,10,14,.65)", color: "#fff", cursor: "pointer" }}>✕</button>
+                </div>
+              </div>
+              <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 10 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".12em", color: "#d4d4d8" }}>{currentSlide.k}</div>
+                <h2 style={{ margin: 0, fontSize: 26, lineHeight: 1.16, fontWeight: 850 }}>{currentSlide.h}</h2>
+                {currentSlide.n && <div style={{ fontSize: 44, lineHeight: 1.05, fontWeight: 900 }}>{currentSlide.n}</div>}
+                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, color: "#d4d4d8" }}>{currentSlide.s}</p>
+                {currentSlide.showBadge && (
+                  <div style={{ display: "inline-flex", alignItems: "center", gap: 8, alignSelf: "flex-start", padding: "6px 10px", borderRadius: 12, background: "rgba(10,10,14,.68)", border: "1px solid rgba(255,255,255,.18)", fontSize: 11.5 }}>
+                    <img src={cover} alt="" onError={(e) => { e.currentTarget.src = FALLBACK; }} style={{ width: 26, height: 26, borderRadius: 7, objectFit: "cover", filter: "grayscale(100%)" }} />
+                    <span>{stats.topArtist} • {stats.topTrack}</span>
+                  </div>
+                )}
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="button" disabled={slideIdx === 0} onClick={() => setSlideIdx((s) => Math.max(0, s - 1))} style={{ flex: 1, padding: "10px 12px", borderRadius: 12, border: "1px solid rgba(255,255,255,.2)", background: "rgba(12,12,16,.68)", color: "#fff", fontWeight: 700, cursor: "pointer", opacity: slideIdx === 0 ? 0.35 : 1 }}>Sebelumnya</button>
+                <button type="button" onClick={() => { if (slideIdx < slides.length - 1) setSlideIdx((s) => s + 1); else setOpen(false); }} style={{ flex: 1, padding: "10px 12px", borderRadius: 12, border: "1px solid #f4f4f6", background: "#f4f4f6", color: "#09090b", fontWeight: 700, cursor: "pointer" }}>{slideIdx === slides.length - 1 ? "Selesai" : "Lanjut"}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

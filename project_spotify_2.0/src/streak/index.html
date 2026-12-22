@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Σ-Music — Streak & Wrapped</title>
+  <style>
+    :root { --bg:#0d1317; --bdr:rgba(255,255,255,.12); --txt:#f4f6f8; --mut:#94a3b8; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:14px; font-family:system-ui,-apple-system,sans-serif; background:#07090b; color:var(--txt); }
+    .duo-stage { width:min(400px,100%); min-height:min(740px,94vh); background:radial-gradient(circle at 50% 24%,rgba(255,255,255,.05),transparent 60%),var(--bg); border:1px solid var(--bdr); border-radius:26px; padding:24px 20px 20px; display:flex; flex-direction:column; justify-content:space-between; gap:18px; box-shadow:0 24px 60px rgba(0,0,0,.7); }
+    .duo-hero { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; }
+    .duo-flame-wrap { position:relative; width:132px; height:146px; display:grid; place-items:center; margin-bottom:6px; }
+    .duo-flame-svg { position:relative; z-index:2; width:112px; height:128px; overflow:visible; transform-origin:50% 82%; }
+    .duo-ground-shadow { position:absolute; bottom:6px; z-index:1; width:76px; height:18px; border-radius:999px; background:rgba(0,0,0,.55); filter:blur(2px); }
+    .duo-num { margin:0; font-size:clamp(54px,14vw,72px); font-weight:900; line-height:1; letter-spacing:-.03em; color:#fb923c; }
+    .duo-label { margin:0; font-size:clamp(22px,6vw,28px); font-weight:800; line-height:1.15; color:#fb923c; }
+    .duo-tier-tag { margin-top:4px; font-size:11px; font-weight:800; letter-spacing:.08em; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.06); border:1px solid var(--bdr); color:#e2e8f0; }
+    .duo-week-box { margin-top:16px; width:100%; max-width:330px; }
+    .duo-days-row { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:8px; font-size:12px; font-weight:700; color:var(--mut); }
+    .duo-pill-bar { display:grid; grid-template-columns:repeat(7,1fr); align-items:center; padding:8px 10px; border-radius:18px; background:linear-gradient(90deg,#fbbf24,#f97316,#ea580c); box-shadow:0 8px 24px rgba(0,0,0,.4); }
+    .duo-pill-bar.is-off { background:#1e293b; box-shadow:none; border:1px solid var(--bdr); }
+    .duo-pill-bar.is-warm { background:linear-gradient(90deg,#fde047,#f97316,#ef4444); }
+    .duo-pill-bar.is-hot { background:linear-gradient(90deg,#facc15,#f97316,#b91c1c); }
+    .duo-pill-bar.is-purple { background:linear-gradient(90deg,#7e22ce,#a855f7,#d8b4fe); }
+    .duo-pill-bar.is-mono { background:linear-gradient(90deg,#27272a,#71717a,#f4f4f6); border:1px solid rgba(255,255,255,.28); }
+    .duo-check-slot { display:grid; place-items:center; height:26px; }
+    .duo-check { width:22px; height:22px; border-radius:999px; display:grid; place-items:center; font-size:12px; font-weight:900; background:rgba(15,23,42,.72); color:#fff; }
+    .duo-check.is-empty { background:rgba(255,255,255,.12); color:transparent; }
+    .duo-caption { margin:14px 0 0; max-width:295px; font-size:13.5px; line-height:1.45; color:#cbd5e1; }
+    .duo-cta { width:100%; border:0; border-radius:14px; padding:13px 16px; font-size:13.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; cursor:pointer; background:linear-gradient(90deg,#fbbf24,#f97316,#ea580c); color:#09090b; box-shadow:0 4px 0 #9a3412; transition:transform .14s ease,box-shadow .14s ease,filter .2s ease; }
+    .duo-cta:hover { filter:brightness(1.06); }
+    .duo-cta:active { transform:translateY(2px); }
+    .wrapped-modal { position:fixed; inset:0; z-index:1000; background:rgba(4,5,8,.9); backdrop-filter:blur(12px); display:grid; place-items:center; padding:14px; opacity:0; pointer-events:none; transition:opacity .25s ease; }
+    .wrapped-modal.is-open { opacity:1; pointer-events:auto; }
+    .wrapped-card { position:relative; overflow:hidden; width:min(400px,100%); min-height:min(640px,88vh); border-radius:26px; padding:18px; background:#09090c; border:1px solid rgba(255,255,255,.22); display:flex; flex-direction:column; justify-content:space-between; gap:14px; touch-action:pan-y; user-select:none; }
+    .wrapped-cover-bg { position:absolute; inset:-26px; z-index:0; background-size:cover; background-position:center; filter:grayscale(100%) blur(26px) contrast(1.08) brightness(.72); transform:scale(1.12); pointer-events:none; }
+    .wrapped-scrim { position:absolute; inset:0; z-index:1; background:linear-gradient(180deg,rgba(7,7,10,.7),rgba(7,7,10,.48) 50%,rgba(7,7,10,.84)); pointer-events:none; }
+    .wrapped-content { position:relative; z-index:2; flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:14px; }
+    .story-bars { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; }
+    .story-bar { height:3px; border-radius:999px; background:rgba(255,255,255,.2); overflow:hidden; }
+    .story-bar-fill { height:100%; width:0%; background:#fff; }
+    .story-bar.is-done .story-bar-fill { width:100%; }
+    .story-head { display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+    .story-pill { font-size:10.5px; font-weight:800; letter-spacing:.1em; padding:5px 10px; border-radius:999px; background:rgba(10,10,14,.65); border:1px solid rgba(255,255,255,.18); }
+    .story-x { width:32px; height:32px; border-radius:999px; border:1px solid rgba(255,255,255,.18); background:rgba(10,10,14,.65); color:#fff; cursor:pointer; }
+    .story-body { flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px; }
+    .stagger { opacity:0; transform:translateY(16px); }
+    .story-k { font-size:11px; font-weight:700; letter-spacing:.12em; color:#d4d4d8; }
+    .story-h { margin:0; font-size:26px; line-height:1.16; font-weight:850; color:#fff; }
+    .story-n { font-size:46px; line-height:1.05; font-weight:900; color:#fff; }
+    .story-s { margin:0; font-size:14px; line-height:1.45; color:#d4d4d8; }
+    .cover-chip { display:inline-flex; align-items:center; gap:8px; align-self:flex-start; padding:6px 10px; border-radius:12px; background:rgba(10,10,14,.68); border:1px solid rgba(255,255,255,.18); font-size:11.5px; color:#e4e4e7; }
+    .cover-chip img { width:26px; height:26px; border-radius:7px; object-fit:cover; filter:grayscale(100%); background:#27272a; }
+    .story-foot { display:flex; gap:8px; }
+    .story-btn { flex:1; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.2); background:rgba(12,12,16,.68); color:#fff; font-weight:700; font-size:12.5px; cursor:pointer; }
+    .story-btn.is-next { background:#f4f4f6; color:#09090b; border-color:#f4f4f6; }
+    .story-btn:disabled { opacity:.35; cursor:not-allowed; }
+  </style>
+</head>
+<body>
+  <main class="duo-stage">
+    <section class="duo-hero" aria-label="Streak">
+      <div id="flameBox" class="duo-flame-wrap">
+        <div class="duo-ground-shadow"></div>
+        <svg id="flameSvg" class="duo-flame-svg" viewBox="0 0 100 116">
+          <defs>
+            <linearGradient id="gOff" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#64748b" /><stop offset="100%" stop-color="#1e293b" />
+            </linearGradient>
+            <linearGradient id="gRimDay1" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#fde047" /><stop offset="100%" stop-color="#fb923c" />
+            </linearGradient>
+            <linearGradient id="gBodyDay1" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#fb923c" /><stop offset="100%" stop-color="#ea580c" />
+            </linearGradient>
+            <linearGradient id="gRimWarm" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#fef08a" /><stop offset="100%" stop-color="#ef4444" />
+            </linearGradient>
+            <linearGradient id="gBodyWarm" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#fb7185" /><stop offset="100%" stop-color="#dc2626" />
+            </linearGradient>
+            <linearGradient id="gRimHot" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" /><stop offset="100%" stop-color="#facc15" />
+            </linearGradient>
+            <linearGradient id="gBodyHot" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#f97316" /><stop offset="100%" stop-color="#991b1b" />
+            </linearGradient>
+            <linearGradient id="gRimPurple" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#f3e8ff" /><stop offset="100%" stop-color="#a855f7" />
+            </linearGradient>
+            <linearGradient id="gBodyPurple" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#c084fc" /><stop offset="100%" stop-color="#581c87" />
+            </linearGradient>
+            <linearGradient id="gRimMono" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" /><stop offset="100%" stop-color="#a1a1aa" />
+            </linearGradient>
+            <linearGradient id="gBodyMono" x1="50%" y1="0%" x2="50%" y2="100%">
+              <stop offset="0%" stop-color="#71717a" /><stop offset="100%" stop-color="#18181b" />
+            </linearGradient>
+          </defs>
+          <path id="flameRim" d="M62 8 C63 23 53 31 46 39 C43 32 42 25 44 19 C28 28 18 44 19 63 C20 87 35 103 55 103 C76 103 90 86 90 62 C90 39 76 22 62 8 Z" fill="url(#gRimDay1)" />
+          <path id="flameBody" d="M58 24 C58 35 51 42 45 48 C43 43 42 38 43 34 C31 42 25 53 26 67 C27 84 38 95 55 95 C71 95 81 82 81 65 C81 47 69 34 58 24 Z" fill="url(#gBodyDay1)" />
+          <path id="flameCore" d="M53 56 C44 65 40 75 42 84 C44 92 50 96 58 96 C66 96 72 89 72 80 C72 71 66 63 60 57 C58 61 56 64 53 65 C53 61 53 58 53 56 Z" fill="#fffbeb" />
+        </svg>
+      </div>
+
+      <h1 id="streakNum" class="duo-num">1</h1>
+      <p id="streakLabel" class="duo-label">hari streak</p>
+      <span id="tierTag" class="duo-tier-tag">API MENYALA • DAY 1</span>
+
+      <div class="duo-week-box">
+        <div id="daysHeader" class="duo-days-row"></div>
+        <div id="pillBar" class="duo-pill-bar"></div>
+      </div>
+
+      <p id="streakCaption" class="duo-caption"></p>
+    </section>
+
+    <button id="openWrappedBtn" type="button" class="duo-cta">Sigma Wrapped</button>
+  </main>
+
+  <div id="wrappedModal" class="wrapped-modal" role="dialog" aria-modal="true" aria-label="Sigma Wrapped">
+    <div id="wrappedCard" class="wrapped-card">
+      <div id="wrappedCoverBg" class="wrapped-cover-bg"></div>
+      <div class="wrapped-scrim"></div>
+      <div class="wrapped-content">
+        <div>
+          <div id="storyBars" class="story-bars"></div>
+          <div class="story-head">
+            <span class="story-pill">Σ-MUSIC • WRAPPED</span>
+            <button id="closeWrappedBtn" type="button" class="story-x" aria-label="Tutup">✕</button>
+          </div>
+        </div>
+        <div id="storyBody" class="story-body"></div>
+        <div class="story-foot">
+          <button id="prevStoryBtn" type="button" class="story-btn">Sebelumnya</button>
+          <button id="nextStoryBtn" type="button" class="story-btn is-next">Lanjut</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const DAYS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+      const FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#18181b"/><circle cx="200" cy="200" r="130" fill="#27272a"/><circle cx="200" cy="200" r="56" fill="#09090b"/></svg>');
+      const state = { streakDays:1, bestStreak:1, last7Days:[false,false,false,false,false,false,true], totalMinutes:0, totalPlays:0, topTrack:"Belum ada lagu teratas", topArtist:"Σ-Music", topAlbum:"", topVibe:"Sigma Listener", topCoverUrl:"" };
+      let idleAnim = null, barAnim = null, idx = 0, touchX = 0;
+      const $ = (id) => document.getElementById(id);
+      const modal = $("wrappedModal"), card = $("wrappedCard");
+
+      const getTier = (d) => {
+        if (d <= 0) return { tag:"PADAM", rim:"url(#gOff)", body:"url(#gOff)", core:"0", coreFill:"#a1a1aa", accent:"#64748b", pill:"is-off", btnBg:"#27272a", btnTxt:"#cbd5e1", btnShadow:"0 4px 0 #09090b", glow:"none", spd:0, msg:"Streak belum jalan. Putar 1 lagu buat nyalain api." };
+        if (d < 3) return { tag:"API MENYALA • DAY 1", rim:"url(#gRimDay1)", body:"url(#gBodyDay1)", core:".5", coreFill:"#fffbeb", accent:"#fb923c", pill:"", btnBg:"linear-gradient(90deg,#fbbf24,#f97316,#ea580c)", btnTxt:"#09090b", btnShadow:"0 4px 0 #9a3412", glow:"drop-shadow(0 0 13px rgba(251,146,60,.4))", spd:2400, msg:"Api udah nyala dari Day 1! Lanjut ke 3 hari." };
+        if (d < 7) return { tag:"API DASAR", rim:"url(#gRimDay1)", body:"url(#gBodyDay1)", core:".65", coreFill:"#fffbeb", accent:"#fb923c", pill:"", btnBg:"linear-gradient(90deg,#fbbf24,#f97316,#ea580c)", btnTxt:"#09090b", btnShadow:"0 4px 0 #9a3412", glow:"drop-shadow(0 0 15px rgba(249,115,22,.45))", spd:2100, msg:"Api dasar nyala! Lanjut ke 7 hari buat api agak panas." };
+        if (d < 14) return { tag:"API AGAK PANAS", rim:"url(#gRimWarm)", body:"url(#gBodyWarm)", core:".85", coreFill:"#fffbeb", accent:"#f97316", pill:"is-warm", btnBg:"linear-gradient(90deg,#fde047,#f97316,#ef4444)", btnTxt:"#09090b", btnShadow:"0 4px 0 #991b1b", glow:"drop-shadow(0 0 18px rgba(239,68,68,.5))", spd:1750, msg:"Api makin panas! Lanjut ke 14 hari buat api membara." };
+        if (d < 30) return { tag:"API MEMBARA", rim:"url(#gRimHot)", body:"url(#gBodyHot)", core:"1", coreFill:"#ffffff", accent:"#facc15", pill:"is-hot", btnBg:"linear-gradient(90deg,#facc15,#f97316,#b91c1c)", btnTxt:"#09090b", btnShadow:"0 4px 0 #7f1d1d", glow:"drop-shadow(0 0 22px rgba(250,204,21,.55))", spd:1450, msg:"Api membara! Menuju 30 hari buat api ungu 1 bulan." };
+        if (d < 365) return { tag:"API UNGU 1 BULAN", rim:"url(#gRimPurple)", body:"url(#gBodyPurple)", core:"1", coreFill:"#faf5ff", accent:"#c084fc", pill:"is-purple", btnBg:"linear-gradient(90deg,#7e22ce,#a855f7,#d8b4fe)", btnTxt:"#09090b", btnShadow:"0 4px 0 #4c1d95", glow:"drop-shadow(0 0 24px rgba(168,85,247,.62))", spd:1250, msg:"Api ungu 1 bulan nyala! Target 365 hari (1 tahun) api monokrom." };
+        return { tag:"API MONOKROM • 1 TAHUN", rim:"url(#gRimMono)", body:"url(#gBodyMono)", core:"1", coreFill:"#ffffff", accent:"#e4e4e7", pill:"is-mono", btnBg:"linear-gradient(90deg,#27272a,#71717a,#f4f4f6)", btnTxt:"#09090b", btnShadow:"0 4px 0 #18181b", glow:"drop-shadow(0 0 22px rgba(255,255,255,.45))", spd:1100, msg:`1 tahun penuh api monokrom! Rekor: ${Math.max(d,state.bestStreak)} hari.` };
+      };
+
+      const anim = (el, kf, o = {}) => el ? el.animate(kf, { duration:o.duration||420, delay:o.delay||0, easing:o.easing||"cubic-bezier(.22,1,.36,1)", iterations:o.iterations||1, fill:o.fill||"both" }) : null;
+      const countUp = (el, target, dur = 600) => {
+        if (!el) return;
+        const t0 = performance.now();
+        const step = (now) => { const p = Math.min((now - t0) / dur, 1); el.textContent = Math.round(target * (1 - (1 - p) ** 3)).toLocaleString("id-ID"); if (p < 1) requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      };
+
+      const renderStreak = (pop = false) => {
+        const d = Math.max(0, Number(state.streakDays || 0)), t = getTier(d), svg = $("flameSvg"), numEl = $("streakNum"), lblEl = $("streakLabel"), cta = $("openWrappedBtn");
+        $("flameRim").setAttribute("fill", t.rim);
+        $("flameBody").setAttribute("fill", t.body);
+        $("flameCore").setAttribute("opacity", t.core);
+        $("flameCore").setAttribute("fill", t.coreFill);
+        $("tierTag").textContent = t.tag;
+        numEl.style.color = t.accent;
+        lblEl.style.color = t.accent;
+        svg.style.filter = t.glow;
+        cta.style.background = t.btnBg;
+        cta.style.color = t.btnTxt;
+        cta.style.boxShadow = t.btnShadow;
+
+        if (idleAnim) { idleAnim.cancel(); idleAnim = null; }
+        if (t.spd) idleAnim = anim(svg, [{ transform:"translateY(0) scale(1) rotate(0)" }, { transform:"translateY(-4px) scale(1.03,1.06) rotate(-1.5deg)" }, { transform:"translateY(-1px) scale(.98,1.02) rotate(1.5deg)" }, { transform:"translateY(0) scale(1) rotate(0)" }], { duration:t.spd, easing:"ease-in-out", iterations:Infinity, fill:"none" });
+        if (pop) anim($("flameBox"), [{ transform:"scale(.78)" }, { transform:"scale(1.14)" }, { transform:"scale(1)" }], { duration:460, fill:"none" });
+
+        countUp(numEl, d, 520);
+        $("streakCaption").innerHTML = `${t.msg} <b style="color:${t.accent}">${d >= 7 ? "Perfect Streak" : "Sigma Streak"}</b>.`;
+
+        const today = new Date().getDay(), week = state.last7Days.slice(0, 7);
+        $("daysHeader").innerHTML = week.map((_, i) => `<span style="${i === 6 ? `color:${t.accent}` : ""}">${DAYS[(today - (6 - i) + 7) % 7]}</span>`).join("");
+
+        const bar = $("pillBar");
+        bar.className = `duo-pill-bar ${t.pill}`;
+        bar.innerHTML = week.map((lit) => `<span class="duo-check-slot"><span class="duo-check ${lit ? "" : "is-empty"}">${lit ? "✓" : ""}</span></span>`).join("");
+      };
+
+      const applyCover = () => {
+        const bg = $("wrappedCoverBg"), url = (state.topCoverUrl || "").trim() || FALLBACK, img = new Image();
+        img.onload = () => { bg.style.backgroundImage = `url("${url}")`; };
+        img.onerror = () => { bg.style.backgroundImage = `url("${FALLBACK}")`; };
+        img.src = url;
+      };
+
+      const slides = () => {
+        const cover = (state.topCoverUrl || "").trim() || FALLBACK, best = Math.max(state.streakDays, state.bestStreak);
+        const albumInfo = state.topAlbum ? ` • Album: ${state.topAlbum}` : "";
+        return [
+          { k:"LAGU TERATAS KAMU", h:state.topTrack, n:null, s:`${state.topArtist}${albumInfo} — latar belakang blur monokrom dari cover lagu kamu.`, c:true, cover },
+          { k:"TOTAL WAKTU DENGAR", h:"Waktu kamu bersama Σ-Music", n:state.totalMinutes, suf:" mnt", s:`Dari ${state.totalPlays} sesi putar di MonoPlay.` },
+          { k:"ARTIS FAVORIT", h:state.topArtist, n:null, s:`Paling sering diputar lewat lagu "${state.topTrack}".` },
+          { k:"STREAK & VIBE", h:state.topVibe, n:best, suf:" hari", s:`Rekor terbaik (${getTier(best).tag}).` }
+        ];
+      };
+
+      const showSlide = (i, dir = 1) => {
+        const list = slides();
+        idx = Math.max(0, Math.min(i, list.length - 1));
+        const s = list[idx];
+        $("storyBars").innerHTML = list.map((_, k) => `<div class="story-bar ${k < idx ? "is-done" : ""}"><div id="bar-${k}" class="story-bar-fill"></div></div>`).join("");
+        if (barAnim) { barAnim.cancel(); barAnim = null; }
+        barAnim = anim($(`bar-${idx}`), [{ width:"0%" }, { width:"100%" }], { duration:5000, easing:"linear", fill:"forwards" });
+        const badge = s.c ? `<div class="cover-chip stagger"><img src="${s.cover}" alt="" onerror="this.src='${FALLBACK}'" /><span>${state.topArtist} • ${state.topTrack}</span></div>` : "";
+        $("storyBody").innerHTML = `<div class="story-k stagger">${s.k}</div><h2 class="story-h stagger">${s.h}</h2>${s.n !== null ? `<div id="wNum" class="story-n stagger">0</div>` : ""}<p class="story-s stagger">${s.s}</p>${badge}`;
+        anim($("storyBody"), [{ opacity:0, transform:`translateX(${dir*22}px)` }, { opacity:1, transform:"translateX(0)" }], { duration:320 });
+        [...$("storyBody").querySelectorAll(".stagger")].forEach((el, k) => anim(el, [{ opacity:0, transform:"translateY(16px)" }, { opacity:1, transform:"translateY(0)" }], { duration:400, delay:55 + k * 60 }));
+        if (s.n !== null) countUp($("wNum"), s.n, 750);
+        $("prevStoryBtn").disabled = idx === 0;
+        $("nextStoryBtn").textContent = idx === list.length - 1 ? "Selesai" : "Lanjut";
+      };
+
+      const openWrapped = () => { applyCover(); modal.classList.add("is-open"); anim(card, [{ opacity:0, transform:"scale(.95) translateY(10px)" }, { opacity:1, transform:"scale(1) translateY(0)" }], { duration:320 }); showSlide(0, 1); };
+      const closeWrapped = () => { if (barAnim) { barAnim.cancel(); barAnim = null; } modal.classList.remove("is-open"); };
+
+      const fromMonoPlay = (raw = {}) => {
+        const top = raw.top_track || raw.topTrack || raw.current_track || {};
+        const totalSec = Number(raw.total_seconds ?? raw.totalSeconds ?? 0);
+        const mins = raw.totalMinutes ?? raw.total_minutes ?? (totalSec ? Math.round(totalSec / 60) : state.totalMinutes);
+        Object.assign(state, {
+          streakDays: raw.streakDays ?? raw.streak_days ?? raw.streak ?? state.streakDays,
+          bestStreak: raw.bestStreak ?? raw.best_streak ?? state.bestStreak,
+          last7Days: Array.isArray(raw.last7Days || raw.last_7_days) ? (raw.last7Days || raw.last_7_days) : state.last7Days,
+          totalMinutes: Number(mins || 0),
+          totalPlays: Number(raw.totalPlays ?? raw.total_plays ?? raw.plays_count ?? state.totalPlays),
+          topTrack: top.title || raw.topTrack || raw.top_track_title || state.topTrack,
+          topArtist: top.artist || raw.topArtist || raw.top_artist || state.topArtist,
+          topAlbum: top.album || raw.topAlbum || raw.top_album || state.topAlbum,
+          topVibe: raw.topVibe || raw.top_vibe || state.topVibe,
+          topCoverUrl: top.cover || top.cover_url || top.thumbnail || raw.topCoverUrl || raw.top_cover_url || raw.cover_url || state.topCoverUrl
+        });
+        renderStreak(true);
+        applyCover();
+      };
+
+      $("openWrappedBtn").onclick = openWrapped;
+      $("closeWrappedBtn").onclick = closeWrapped;
+      modal.onclick = (e) => { if (e.target === modal) closeWrapped(); };
+      $("prevStoryBtn").onclick = () => { if (idx > 0) showSlide(idx - 1, -1); };
+      $("nextStoryBtn").onclick = () => { idx < slides().length - 1 ? showSlide(idx + 1, 1) : closeWrapped(); };
+      card.addEventListener("touchstart", (e) => { touchX = e.changedTouches[0].clientX; }, { passive:true });
+      card.addEventListener("touchend", (e) => { const dx = e.changedTouches[0].clientX - touchX; if (dx < -45) $("nextStoryBtn").click(); else if (dx > 45) $("prevStoryBtn").click(); }, { passive:true });
+      document.onkeydown = (e) => { if (!modal.classList.contains("is-open")) return; if (e.key === "ArrowRight") $("nextStoryBtn").click(); else if (e.key === "ArrowLeft") $("prevStoryBtn").click(); else if (e.key === "Escape") closeWrapped(); };
+
+     window.SigmaWidgets = { updateData:(p) => { Object.assign(state, p || {}); renderStreak(true); applyCover(); }, fromMonoPlay, openWrapped };
+      renderStreak(true);
+      applyCover();
+    })();
+
+    fetch("/api/wrapped-stats", { credentials: "include" })
+      .then((r) => {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then((data) => {
+        if (!window.SigmaWidgets || !data) return;
+        window.SigmaWidgets.fromMonoPlay({
+          streak_days: data.streak_days,
+          best_streak: data.best_streak,
+          last_7_days: data.last_7_days,
+          total_minutes: data.total_minutes,
+          total_plays: data.total_plays,
+          top_track: {
+            title: data.top_track_title,
+            artist: data.top_artist,
+            album: data.top_album,
+            cover: data.top_cover_url
+          }
+        });
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+# Rahasia & kredensial
+.env
+.env.*
+*.jks
+*.keystore
+key.properties
+local.properties
+
+# Python & virtual environment
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Android / Gradle (sigma-music-android)
+*.apk
+*.aab
+.gradle/
+build/
+app/build/
+**/build/
+*.iml
+.idea/
+
+# Rust backend (kalau ada)
+target/
+
+# Node / Vite
+node_modules/
+dist/
+
+# Editor lokal
+.zed/
+.vscode/
+
+# Database / file sementara
+*.db
+*.sqlite
+*.sqlite3
+*.log
+.DS_Store

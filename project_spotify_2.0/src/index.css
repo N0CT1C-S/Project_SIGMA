@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #121215;
+    color: #fafafa;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+    overflow-x: hidden;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 9999px;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes sigmaSplashBar {
+  0% { transform: translateX(-100%); width: 35%; }
+  50% { transform: translateX(80%); width: 45%; }
+  100% { transform: translateX(260%); width: 35%; }
+}
+.animate-sigma-bar {
+  animation: sigmaSplashBar 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+
+/* SIGMA_ENTRY_ANIM */
+@keyframes sigmaFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.sigma-enter {
+  animation: sigmaFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.sigma-enter-delay-1 { animation-delay: 60ms; }
+.sigma-enter-delay-2 { animation-delay: 120ms; }
+.sigma-enter-delay-3 { animation-delay: 180ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sigma-enter,
+  .sigma-enter-delay-1,
+  .sigma-enter-delay-2,
+  .sigma-enter-delay-3 {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

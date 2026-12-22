@@ -1,0 +1,9 @@
+{
+  "appId": "com.sigma.music",
+  "appName": "Σ-Music",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": ["sigamamusic.duckdns.org"]
+  }
+}

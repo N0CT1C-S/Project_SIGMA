@@ -1,0 +1,355 @@
+import os
+import time
+import sqlite3
+from datetime import datetime, timedelta, timezone
+from flask import Flask, request, jsonify, Response, stream_with_context
+from flask_cors import CORS
+from ytmusicapi import YTMusic
+import yt_dlp
+import requests
+
+app = Flask(__name__)
+CORS(app)
+
+DB_PATH = "monoplay.db"
+WIB = timezone(timedelta(hours=7))  # Zona waktu WIB (UTC+7)
+ytmusic = YTMusic()
+
+# Cache URL stream audio selama 2 jam agar pemutaran cepat
+STREAM_CACHE = {}
+CACHE_TTL = 7200
+
+
+# --- DATABASE SETUP ---
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    with get_db() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                xp INTEGER DEFAULT 0,
+                songs_played INTEGER DEFAULT 0,
+                current_streak INTEGER DEFAULT 0,
+                longest_streak INTEGER DEFAULT 0,
+                last_listen_date TEXT DEFAULT NULL,
+                today_listens INTEGER DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS listen_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                video_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                artist TEXT NOT NULL,
+                listened_at TEXT NOT NULL
+            )
+        """)
+
+
+def today_str():
+    return datetime.now(WIB).strftime("%Y-%m-%d")
+
+
+def yesterday_str():
+    return (datetime.now(WIB) - timedelta(days=1)).strftime("%Y-%m-%d")
+
+
+def calculate_level(xp: int):
+    level = (xp // 100) + 1
+    current_level_xp = xp % 100
+    if level >= 25:
+        badge = "Sonic Architect"
+    elif level >= 15:
+        badge = "Master Audiophile"
+    elif level >= 8:
+        badge = "Night Melophile"
+    elif level >= 3:
+        badge = "Sound Explorer"
+    else:
+        badge = "Listener"
+    return level, current_level_xp, badge
+
+
+def serialize_user(row):
+    today = today_str()
+    yesterday = yesterday_str()
+    last_date = row["last_listen_date"]
+
+    # Reset tampilan streak jika terlewat lebih dari 1 hari
+    active_streak = row["current_streak"]
+    if last_date not in (today, yesterday):
+        active_streak = 0
+
+    today_listens = row["today_listens"] if last_date == today else 0
+    level, level_xp, badge = calculate_level(row["xp"])
+
+    return {
+        "username": row["username"],
+        "xp": row["xp"],
+        "level": level,
+        "level_xp": level_xp,
+        "badge": badge,
+        "songs_played": row["songs_played"],
+        "current_streak": active_streak,
+        "longest_streak": row["longest_streak"],
+        "listened_today": last_date == today and today_listens >= 1,
+        "today_listens": today_listens,
+    }
+
+
+# --- YOUTUBE SEARCH & AUDIO STREAM ---
+@app.route("/api/search", methods=["GET"])
+def search_songs():
+    query = request.args.get("q", "").strip()
+    if not query:
+        return jsonify({"results": []})
+
+    try:
+        raw_results = ytmusic.search(query, filter="songs", limit=20)
+        if not raw_results:
+            raw_results = ytmusic.search(query, filter="videos", limit=20)
+
+        tracks = []
+        for item in raw_results:
+            video_id = item.get("videoId")
+            if not video_id:
+                continue
+
+            artists = ", ".join(
+                [a.get("name", "") for a in item.get("artists", []) if a.get("name")]
+            ) or "Unknown Artist"
+
+            thumbnails = item.get("thumbnails", [])
+            thumb_url = thumbnails[-1]["url"] if thumbnails else ""
+            # Tingkatkan resolusi thumbnail Google/YouTube jika memungkinkan
+            if "w120-h120" in thumb_url:
+                thumb_url = thumb_url.replace("w120-h120", "w544-h544")
+
+            tracks.append({
+                "videoId": video_id,
+                "title": item.get("title", "Untitled"),
+                "artist": artists,
+                "album": (item.get("album") or {}).get("name", "Single"),
+                "duration": item.get("duration", "--:--"),
+                "thumbnail": thumb_url,
+            })
+
+        return jsonify({"results": tracks})
+    except Exception as e:
+        return jsonify({"error": str(e), "results": []}), 500
+
+
+def get_audio_stream_info(video_id: str):
+    now = time.time()
+    cached = STREAM_CACHE.get(video_id)
+    if cached and (now - cached["ts"]) < CACHE_TTL:
+        return cached
+
+    url = f"https://www.youtube.com/watch?v={video_id}"
+    ydl_opts = {
+        "format": "bestaudio[ext=m4a]/bestaudio/best",
+        "quiet": True,
+        "no_warnings": True,
+        "nocheckcertificate": True,
+    }
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        info = ydl.extract_info(url, download=False)
+        stream_url = info.get("url")
+        http_headers = info.get("http_headers", {})
+        mime_type = "audio/mp4" if info.get("ext") == "m4a" else "audio/webm"
+
+        data = {
+            "url": stream_url,
+            "headers": http_headers,
+            "mime": mime_type,
+            "ts": now,
+        }
+        STREAM_CACHE[video_id] = data
+        return data
+
+
+@app.route("/api/stream/<video_id>", methods=["GET"])
+def stream_audio(video_id):
+    try:
+        stream_data = get_audio_stream_info(video_id)
+        req_headers = dict(stream_data["headers"])
+        if "Range" in request.headers:
+            req_headers["Range"] = request.headers["Range"]
+
+        upstream = requests.get(
+            stream_data["url"],
+            headers=req_headers,
+            stream=True,
+            timeout=15
+        )
+
+        # Jika cache kadaluarsa (403), ambil ulang sekali
+        if upstream.status_code == 403:
+            STREAM_CACHE.pop(video_id, None)
+            stream_data = get_audio_stream_info(video_id)
+            req_headers = dict(stream_data["headers"])
+            if "Range" in request.headers:
+                req_headers["Range"] = request.headers["Range"]
+            upstream = requests.get(
+                stream_data["url"],
+                headers=req_headers,
+                stream=True,
+                timeout=15
+            )
+
+        excluded_headers = {"content-encoding", "transfer-encoding", "connection"}
+        response_headers = [
+            (k, v) for k, v in upstream.headers.items()
+            if k.lower() not in excluded_headers
+        ]
+
+        return Response(
+            stream_with_context(upstream.iter_content(chunk_size=65536)),
+            status=upstream.status_code,
+            headers=response_headers,
+            content_type=upstream.headers.get("Content-Type", stream_data["mime"]),
+        )
+    except Exception as e:
+        return jsonify({"error": f"Gagal memuat audio: {str(e)}"}), 500
+
+
+# --- USER, STREAK & LEADERBOARD ---
+@app.route("/api/user/login", methods=["POST"])
+def login_or_create_user():
+    data = request.get_json(silent=True) or {}
+    username = data.get("username", "").strip()
+    if not username:
+        return jsonify({"error": "Username wajib diisi"}), 400
+
+    with get_db() as conn:
+        user = conn.execute(
+            "SELECT * FROM users WHERE LOWER(username) = LOWER(?)", (username,)
+        ).fetchone()
+
+        if not user:
+            now_iso = datetime.now(WIB).isoformat()
+            conn.execute(
+                "INSERT INTO users (username, created_at) VALUES (?, ?)",
+                (username, now_iso),
+            )
+            user = conn.execute(
+                "SELECT * FROM users WHERE LOWER(username) = LOWER(?)", (username,)
+            ).fetchone()
+
+        return jsonify({"user": serialize_user(user)})
+
+
+@app.route("/api/listen", methods=["POST"])
+def record_listen():
+    data = request.get_json(silent=True) or {}
+    username = data.get("username", "").strip()
+    video_id = data.get("videoId", "")
+    title = data.get("title", "Unknown Track")
+    artist = data.get("artist", "Unknown Artist")
+
+    if not username or not video_id:
+        return jsonify({"error": "Data tidak lengkap"}), 400
+
+    today = today_str()
+    yesterday = yesterday_str()
+
+    with get_db() as conn:
+        user = conn.execute(
+            "SELECT * FROM users WHERE LOWER(username) = LOWER(?)", (username,)
+        ).fetchone()
+        if not user:
+            return jsonify({"error": "User tidak ditemukan"}), 404
+
+        last_date = user["last_listen_date"]
+        current_streak = user["current_streak"]
+        today_listens = user["today_listens"]
+        bonus_xp = 0
+        streak_updated = False
+
+        if last_date == today:
+            today_listens += 1
+        elif last_date == yesterday:
+            current_streak += 1
+            today_listens = 1
+            bonus_xp = min(current_streak * 5, 50)
+            streak_updated = True
+        else:
+            current_streak = 1
+            today_listens = 1
+            bonus_xp = 10
+            streak_updated = True
+
+        longest_streak = max(user["longest_streak"], current_streak)
+        earned_xp = 25 + bonus_xp
+        new_xp = user["xp"] + earned_xp
+        new_songs_played = user["songs_played"] + 1
+
+        conn.execute(
+            """
+            UPDATE users
+            SET xp = ?,
+                songs_played = ?,
+                current_streak = ?,
+                longest_streak = ?,
+                last_listen_date = ?,
+                today_listens = ?
+            WHERE id = ?
+            """,
+            (
+                new_xp,
+                new_songs_played,
+                current_streak,
+                longest_streak,
+                today,
+                today_listens,
+                user["id"],
+            ),
+        )
+        conn.execute(
+            """
+            INSERT INTO listen_logs (username, video_id, title, artist, listened_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (user["username"], video_id, title, artist, datetime.now(WIB).isoformat()),
+        )
+
+        updated = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
+        return jsonify({
+            "user": serialize_user(updated),
+            "earned_xp": earned_xp,
+            "streak_updated": streak_updated,
+        })
+
+
+@app.route("/api/leaderboard", methods=["GET"])
+def get_leaderboard():
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT * FROM users
+            ORDER BY xp DESC, songs_played DESC, current_streak DESC
+            LIMIT 25
+            """
+        ).fetchall()
+
+        board = []
+        for idx, row in enumerate(rows, start=1):
+            u = serialize_user(row)
+            u["rank"] = idx
+            board.append(u)
+
+        return jsonify({"leaderboard": board})
+
+
+if __name__ == "__main__":
+    init_db()
+    app.run(host="0.0.0.0", port=5000, debug=True)
+    
