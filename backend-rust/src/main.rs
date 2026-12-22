@@ -21,7 +21,7 @@ use std::{
 use tokio::process::Command;
 use tower_http::cors::{Any, CorsLayer};
 
-const CACHE_TTL_SECS: u64 = 7200; // 2 jam
+const CACHE_TTL_SECS: u64 = 7200;
 
 #[derive(Clone)]
 struct CachedUrl {
@@ -1357,7 +1357,7 @@ async fn prewarm(
             }
         }
     }
-    ids.truncate(5); // batasi maks 5 lagu per request biar CPU VPS aman
+    ids.truncate(5);
     let queued = ids.len();
     let warm_mv = body.include_mv.unwrap_or(true);
 
