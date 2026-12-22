@@ -27,7 +27,7 @@ CORS(app)
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
 BASE_DIR = os.path.dirname(BACKEND_DIR)
 DB_PATH = os.path.join(BACKEND_DIR, "monoplay.db") if os.path.exists(os.path.join(BACKEND_DIR, "monoplay.db")) else os.path.join(BASE_DIR, "monoplay.db")
-WIB = timezone(timedelta(hours=7))  # Zona waktu WIB (UTC+7)
+WIB = timezone(timedelta(hours=7))
 ytmusic = YTMusic()
 
 BIO_ID_CACHE = {}
@@ -131,12 +131,10 @@ def translate_bio_to_id(text: str) -> str:
     return text
 
 
-# Cache URL stream audio selama 2 jam agar pemutaran cepat
 STREAM_CACHE = {}
 CACHE_TTL = 7200
 
 
-# --- DATABASE SETUP ---
 def get_db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -199,7 +197,6 @@ def serialize_user(row):
     yesterday = yesterday_str()
     last_date = row["last_listen_date"]
 
-    # Reset tampilan streak jika terlewat lebih dari 1 hari
     active_streak = row["current_streak"]
     if last_date not in (today, yesterday):
         active_streak = 0
@@ -222,7 +219,6 @@ def serialize_user(row):
     }
 
 
-# --- YOUTUBE SEARCH & AUDIO STREAM ---
 @app.route("/api/search", methods=["GET"])
 def search_songs():
     query = request.args.get("q", "").strip()
@@ -246,7 +242,6 @@ def search_songs():
 
             thumbnails = item.get("thumbnails", [])
             thumb_url = thumbnails[-1]["url"] if thumbnails else ""
-            # Tingkatkan resolusi thumbnail Google/YouTube jika memungkinkan
             if "w120-h120" in thumb_url:
                 thumb_url = thumb_url.replace("w120-h120", "w544-h544")
 
@@ -308,7 +303,6 @@ def stream_audio(video_id):
             timeout=15
         )
 
-        # Jika cache kadaluarsa (403), ambil ulang sekali
         if upstream.status_code == 403:
             STREAM_CACHE.pop(video_id, None)
             stream_data = get_audio_stream_info(video_id)
@@ -338,7 +332,6 @@ def stream_audio(video_id):
         return jsonify({"error": f"Gagal memuat audio: {str(e)}"}), 500
 
 
-# --- USER, STREAK & LEADERBOARD ---
 @app.route("/api/user/login", methods=["POST"])
 def login_or_create_user():
     data = request.get_json(silent=True) or {}
@@ -677,7 +670,6 @@ def get_wrapped_period():
 
 
 
-# --- AUTO MIGRATION & EXTRA ENDPOINTS ---
 def ensure_extra_tables():
     with get_db() as conn:
         for col_sql in [
@@ -1004,7 +996,6 @@ def import_playlist():
     if not username or not url:
         return jsonify({"error": "Username dan URL wajib diisi."}), 400
 
-    # Jalur 1: Link Spotify Playlist (open.spotify.com/playlist/...)
     sp_match = re.search(r"open\.spotify\.com/(?:intl-[a-z]+/)?playlist/([a-zA-Z0-9]+)", url)
     if sp_match:
         sp_id = sp_match.group(1)
@@ -1039,7 +1030,6 @@ def import_playlist():
         except Exception as e:
             return jsonify({"error": f"Gagal mengimpor playlist Spotify: {str(e)}"}), 400
 
-    # Jalur 2: Link YouTube / YouTube Music Playlist
     m = re.search(r"list=([a-zA-Z0-9_-]+)", url)
     if not m:
         return jsonify({"error": "Gunakan link playlist Spotify (open.spotify.com/playlist/...) atau YouTube Music (list=...)."}), 400
@@ -1167,7 +1157,6 @@ def translate_lyrics():
                 return list(zip(batch_idx, [p.strip() for p in parts]))
         except Exception:
             pass
-        # Fallback paralel per baris (jauh lebih cepat dari serial)
         def _one(pair):
             idx, orig = pair
             try:
@@ -1458,7 +1447,6 @@ def get_track_canvas():
         return not any(bad in t_low for bad in BAD_WORDS)
 
     def find_official_mv():
-        # 1. Cek langsung dari rak Videos di channel resmi artis (get_artist)
         channel_vids = list(primary_artist_obj.get("_videos") or [])
         vb_id = primary_artist_obj.get("_videosBrowseId")
         if vb_id and len(channel_vids) < 10:
@@ -1475,7 +1463,6 @@ def get_track_canvas():
             if vid and vid != video_id and clean_title_low and clean_title_low in vt_low and is_clean_mv_title(vt_low):
                 return vid, vt
 
-        # 2. Cari via ytmusic.search(filter="videos") dan WAJIB cocok dengan channel resmi artis
         try:
             if clean_title:
                 q = f"{clean_title} {primary_artist_name}".strip()
@@ -1543,4 +1530,4 @@ def get_track_canvas():
 if __name__ == "__main__":
     init_db()
     app.run(host="0.0.0.0", port=5000, debug=True)
-    
+
