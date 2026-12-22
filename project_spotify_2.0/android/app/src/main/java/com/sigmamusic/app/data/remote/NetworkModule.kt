@@ -16,7 +16,6 @@ import retrofit2.Retrofit
 import java.util.concurrent.TimeUnit
 
 object NetworkModule {
-    // Ganti ke "http://192.168.1.14:5000/" jika pakai Wi-Fi lokal tanpa tunnel
     const val BASE_URL = "https://popular-her-henry-bible.trycloudflare.com/"
 
     val json = Json {
