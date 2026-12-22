@@ -150,7 +150,6 @@ fn query_user_json(conn: &Connection, where_sql: &str, arg: &str) -> Result<Opti
     .map_err(|e| e.to_string())
 }
 
-// ---------- AUTH & USER ----------
 
 #[derive(Deserialize)]
 struct LoginReq {
@@ -371,7 +370,6 @@ async fn auth_google(
     }
 }
 
-// ---------- LISTEN, HISTORY, LEADERBOARD, WRAPPED ----------
 
 #[derive(Deserialize)]
 struct ListenReq {
@@ -708,7 +706,6 @@ async fn get_wrapped_stats(
     get_wrapped(State(state), Query(q)).await
 }
 
-// ---------- LIKES ----------
 
 #[derive(Deserialize)]
 struct LikeToggleReq {
@@ -838,7 +835,6 @@ async fn toggle_like(
     }
 }
 
-// ---------- PLAYLISTS ----------
 
 #[derive(Deserialize)]
 struct CreatePlaylistReq {
@@ -1079,7 +1075,6 @@ async fn remove_playlist_track_post(
     remove_playlist_track_del(State(state), AxumPath((pid, vid))).await
 }
 
-// ---------- LYRICS ----------
 
 #[derive(Deserialize)]
 struct LyricsQuery {
@@ -1198,7 +1193,6 @@ async fn get_lyrics(
     (StatusCode::OK, Json(json!({ "synced": "", "plain": "" })))
 }
 
-// ---------- STREAM & MV ----------
 
 async fn extract_media_url(
     cache: &DashMap<String, CachedUrl>,
@@ -1459,7 +1453,6 @@ async fn main() {
 }
 
 
-// ---------- SEARCH & ARTIST (INNERTUBE WEB_REMIX) ----------
 
 #[derive(Deserialize)]
 struct SearchQuery {
@@ -1501,7 +1494,6 @@ fn best_thumb_url(thumbs: &Value, upgrade_to_544: bool) -> String {
 
 fn avatar_thumb_url(thumbs: &Value) -> String {
     if let Some(arr) = thumbs.as_array() {
-        // Pilih resolusi sedang/ringan biar cepat di-load di HP (bukan banner w2688-h1120)
         for t in arr {
             let w = t.get("width").and_then(|v| v.as_i64()).unwrap_or(0);
             if (200..=600).contains(&w) {
@@ -1589,7 +1581,6 @@ fn parse_track_item(item: &Value, default_artist: &str) -> Option<Value> {
             .filter(|s| !s.is_empty() && s != "•" && s != "·")
             .collect();
 
-        // Format umum YT Music: [Lagu/Artist, Artist, Album, Duration] atau [Artist, Plays, Album]
         for (i, part) in parts.iter().enumerate() {
             if part.contains(':') && part.chars().all(|c| c.is_ascii_digit() || c == ':') {
                 duration = part.clone();
@@ -1670,7 +1661,6 @@ async fn search_songs(
         }
     }
 
-    // Params filter "songs" pada YouTube Music InnerTube
     let songs_params = "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D";
     let videos_params = "EgWKAQIQAWoKEAkQBRAKEAMQBA%3D%3D";
 
@@ -1807,7 +1797,6 @@ async fn get_artist(
         }
     }
 
-    // Fallback pencarian lagu artis jika browse kosong atau kurang dari 15 lagu
     if top_songs.len() < 15 {
         let mut seen: HashSet<String> = top_songs
             .iter()
@@ -1837,7 +1826,6 @@ async fn get_artist(
         "topSongs": top_songs
     });
 
-    // Jangan cache hasil kalau daftar lagu masih kosong
     if !top_songs.is_empty() {
         state
             .artist_cache
@@ -1847,7 +1835,6 @@ async fn get_artist(
 }
 
 
-// ---------- HOME FEED (INNERTUBE PARALLEL + CACHE) ----------
 
 #[derive(Deserialize)]
 struct HomeQuery {
@@ -1984,7 +1971,6 @@ async fn api_home(
 }
 
 
-// ---------- REMAINING ENDPOINTS (FINAL FLASK REPLACEMENT) ----------
 
 fn fetch_user_json(conn: &rusqlite::Connection, user_id: i64) -> Option<Value> {
     conn.query_row(
@@ -2003,7 +1989,6 @@ fn fetch_user_json(conn: &rusqlite::Connection, user_id: i64) -> Option<Value> {
     ).ok()
 }
 
-// 1. /api/auth/verify-otp
 #[derive(Deserialize)]
 struct VerifyOtpReq {
     email: Option<String>,
@@ -2056,7 +2041,6 @@ async fn verify_otp(
     }
 }
 
-// 2. /api/playlist/import (Spotify embed + YouTube Music playlist)
 #[derive(Deserialize)]
 struct ImportPlaylistReq {
     username: Option<String>,
@@ -2181,7 +2165,6 @@ async fn import_playlist(
     }
 }
 
-// 3. /api/lyrics/translate (MyMemory API + cache SQLite)
 #[derive(Deserialize)]
 struct TranslateReq {
     lines: Option<Vec<String>>,
@@ -2236,7 +2219,6 @@ async fn translate_lyrics(
     let mut translations = clean_lines.clone();
     let romanizations = vec!["".to_string(); clean_lines.len()];
 
-    // Terjemahkan per batch <= 400 char agar cepat & aman dari limit MyMemory
     let mut i = 0;
     while i < clean_lines.len() {
         if clean_lines[i].is_empty() {
@@ -2300,7 +2282,6 @@ async fn translate_lyrics(
     (StatusCode::OK, Json(result))
 }
 
-// 4. /api/track/canvas & /api/track-canvas
 #[derive(Deserialize)]
 struct CanvasQuery {
     title: Option<String>,
@@ -2373,7 +2354,6 @@ async fn get_track_canvas(
     })))
 }
 
-// 5. /api/profile/media (multipart upload)
 async fn upload_profile_media(
     State(state): State<AppState>,
     mut multipart: axum::extract::Multipart,

@@ -68,7 +68,6 @@ fun LazyListScope.spotifyHomeFeed(
     val rawPool = (historyTracks + mixTracks + trendingTracks + likedTracks).distinctBy { it.id }
     val filteredPool = rawPool.filter { it.isCleanRecommendation() }
     val basePool = if (filteredPool.isNotEmpty()) filteredPool else rawPool
-    // Acak urutan berdasarkan jumlah lagu + jam agar rekomendasi tidak selalu itu-itu terus
     val sessionSeed = (System.currentTimeMillis() / 600_000L).toInt() xor basePool.size
     val allPool = basePool.shuffled(Random(sessionSeed))
     val cleanTrending = trendingTracks.filter { it.isCleanRecommendation() }
@@ -89,7 +88,6 @@ fun LazyListScope.spotifyHomeFeed(
     val madeForYouTrack = mixTracks.getOrNull(1) ?: trendingTracks.firstOrNull() ?: featuredTrack
     val likedIds = likedTracks.map { it.id }.toSet()
 
-    // 1. QUICK GRID (2 kolom di atas)
     val quickItems = allPool.take(6)
     if (quickItems.size >= 2) {
         item(key = "sp_quick_grid") {
@@ -144,7 +142,6 @@ fun LazyListScope.spotifyHomeFeed(
         }
     }
 
-    // 2. CARD PILIHAN UTAMA (Hero / Featured)
     item(key = "sp_hero_featured") {
         val isCurrent = featuredTrack.id == activeTrack?.id
         Box(
@@ -225,7 +222,6 @@ fun LazyListScope.spotifyHomeFeed(
         }
     }
 
-    // 3. LAGU YANG KAMU SUKA (carousel kotak)
     if (likedTracks.isNotEmpty()) {
         item(key = "sp_liked_carousel") {
             FeedSectionBlock(
@@ -247,7 +243,6 @@ fun LazyListScope.spotifyHomeFeed(
         }
     }
 
-    // 4. LAINNYA SEPERTI [ARTIS]
     item(key = "sp_more_like_artist") {
         val artistAvatar = primaryArtistTracks.firstOrNull()?.coverUrl
         val similarPool = remember(allPool, primaryArtist) {
@@ -299,7 +294,6 @@ fun LazyListScope.spotifyHomeFeed(
         }
     }
 
-    // 5. ARTIS FAVORITMU (foto bulat)
     if (topArtists.isNotEmpty()) {
         item(key = "sp_favorite_artists") {
             FeedSectionBlock(
@@ -339,7 +333,6 @@ fun LazyListScope.spotifyHomeFeed(
         }
     }
 
-    // 6. TANGGA LAGU / SEDANG TREN (carousel kotak besar)
     if (trendingTracks.isNotEmpty()) {
         item(key = "sp_trending_charts") {
             FeedSectionBlock(
@@ -362,7 +355,6 @@ fun LazyListScope.spotifyHomeFeed(
         }
     }
 
-    // 7. UNTUK PENGGEMAR [ARTIS] / TERBAIK DARI ARTIS
     if (topArtists.size >= 2) {
         item(key = "sp_for_fans") {
             val fanArtist = topArtists[1].key
@@ -389,7 +381,6 @@ fun LazyListScope.spotifyHomeFeed(
         }
     }
 
-    // 8. DIBUAT UNTUKMU (Featured Card Besar)
     item(key = "sp_made_for_you") {
         val isLiked = madeForYouTrack.id in likedIds
         val isCurrent = madeForYouTrack.id == activeTrack?.id

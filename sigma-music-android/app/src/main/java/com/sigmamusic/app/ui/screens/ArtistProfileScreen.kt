@@ -87,7 +87,6 @@ fun ArtistProfileScreen(
             .fillMaxSize()
             .background(Color(0xFF0A0A10))
     ) {
-        // Ambient blurred artist backdrop
         if (!hdBannerUrl.isNullOrBlank()) {
             AsyncImage(
                 model = ImageRequest.Builder(context)
@@ -138,7 +137,6 @@ fun ArtistProfileScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-            // Top glass bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -194,7 +192,6 @@ fun ArtistProfileScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 36.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp)
                 ) {
-                    // Hero banner + artist avatar + name
                     item(key = "artist_hero") {
                         Column(
                             modifier = Modifier
@@ -327,7 +324,6 @@ fun ArtistProfileScreen(
                         }
                     }
 
-                    // Popular songs section
                     if (artist.topSongs.isNotEmpty()) {
                         item(key = "artist_songs_header") {
                             Row(
@@ -376,7 +372,6 @@ fun ArtistProfileScreen(
                         }
                     }
 
-                    // About / Tentang section
                     if (artist.description.isNotBlank() || artist.subscribers.isNotBlank()) {
                         item(key = "artist_about") {
                             Column(

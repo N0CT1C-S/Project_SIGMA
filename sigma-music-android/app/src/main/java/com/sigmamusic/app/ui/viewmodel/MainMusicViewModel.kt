@@ -104,7 +104,6 @@ class MainMusicViewModel(
         syncUserSession(_uiState.value.user.username)
         loadMood("all")
 
-        // isInitialSplash ditutup oleh HomeScreen setelah animasi selesai
     }
 
     fun finishSplash() {
@@ -710,7 +709,6 @@ class MainMusicViewModel(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // Backend gagal -> langsung fallback paralel di HP agar terjemahan tetap muncul
                 val fallbackTexts = runCatching {
                     translateLinesClientSide(validIndices.map { sourceLines[it].text })
                 }.getOrDefault(emptyList())

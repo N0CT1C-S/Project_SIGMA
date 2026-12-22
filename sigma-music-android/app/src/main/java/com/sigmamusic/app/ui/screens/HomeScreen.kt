@@ -335,7 +335,6 @@ private fun createDuolingoStreakCardBitmap(
     }
     canvas.drawText("Σ-MUSIC • STREAK", width / 2f, 155f, brandPaint)
 
-    // Ilustrasi api bergaya Duolingo di tengah atas
     val cx = width / 2f
     val flameTop = 215f
     val flamePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -396,7 +395,6 @@ private fun createDuolingoStreakCardBitmap(
     }
     canvas.drawText(tier.tag, width / 2f, 835f, tagPaint)
 
-    // Pill Bar 7 Hari
     val pillRect = RectF(120f, 880f, width - 120f, 1045f)
     val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         val cFirst = tier.pillBarColors.firstOrNull()?.toArgb() ?: tier.accentColor.toArgb()
@@ -615,7 +613,6 @@ fun HomeScreen(
             .fillMaxSize()
             .background(SigmaBg)
     ) {
-        // Ambient blurred album-art backdrop ala Apple Music
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -770,7 +767,6 @@ fun HomeScreen(
             bottomBar = {
                 val p = collapseProgress.coerceIn(0f, 1f)
                 val sidePadding = 12.dp
-                // Ukuran disesuaikan agar MiniPlayer turun presisi di antara tombol Home (kiri) & Search (kanan)
                 val miniOffsetY = lerp((-62).dp, 0.dp, p)
                 val miniStartPad = lerp(0.dp, 62.dp, p).coerceAtLeast(0.dp)
                 val miniEndPad = lerp(0.dp, 62.dp, p).coerceAtLeast(0.dp)
@@ -784,7 +780,6 @@ fun HomeScreen(
                         .padding(horizontal = sidePadding, vertical = 8.dp),
                     contentAlignment = Alignment.BottomCenter
                 ) {
-                    // MiniPlayer yang turun & menyempit menyelip di antara Home & Search saat scroll turun
                     val miniTrack = activeTrack ?: uiState.historyTracks.firstOrNull()
                     if (miniTrack != null) {
                         Box(
@@ -829,7 +824,6 @@ fun HomeScreen(
                         }
                     }
 
-                    // Baris navigasi bawah (Beranda / Playlist / Disukai + Akun + Search)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -837,7 +831,6 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Kapsul 3 tab (expanded) -> memudar saat scroll turun
                         Box(
                             modifier = Modifier.weight(1f),
                             contentAlignment = Alignment.CenterStart
@@ -915,7 +908,6 @@ fun HomeScreen(
                                 }
                             }
 
-                            // Tombol Home bulat tunggal (collapsed) di kiri sejajar MiniPlayer
                             if (homeCircleAlpha > 0.01f) {
                                 Box(
                                     modifier = Modifier
@@ -947,7 +939,6 @@ fun HomeScreen(
                             }
                         }
 
-                        // Tombol Search bulat yang selalu stay di kanan bawah (ala video)
                         val searchActive = uiState.activeTab == "search"
                         Box(
                             modifier = Modifier
@@ -1939,7 +1930,6 @@ fun HomeScreen(
                         }
 
                         "wrapped" -> {
-                            // KARTU Σ-STREAK (Tier Warna Dinamis Sesuai HTML)
                             item(key = "streak_card") {
                                 val streakCount = maxOf(uiState.wrappedSummary.streakDays, uiState.user.streak)
                                 val tier = resolveStreakTier(streakCount, uiState.wrappedSummary.bestStreak)
@@ -2001,7 +1991,6 @@ fun HomeScreen(
                                         }
                                     }
 
-                                    // 7-Day Streak Pill Bar dengan gradien sesuai tier hari
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -2105,7 +2094,6 @@ fun HomeScreen(
                                 }
                             }
 
-                            // KARTU Σ-MUSIC WRAPPED
                             item(key = "wrapped_card") {
                                 Column(
                                     modifier = Modifier
@@ -2236,7 +2224,6 @@ fun HomeScreen(
                                 }
                             }
 
-                            // TOP LISTENERS LEADERBOARD
                             item(key = "leaderboard_card") {
                                 Column(
                                     modifier = Modifier
@@ -2937,7 +2924,6 @@ fun HomeScreen(
                     }
         }
 
-        // Story Wrapped ala Spotify (dengan lagu)
         AnimatedVisibility(
             visible = showWrappedStory,
             enter = fadeIn(tween(260)),
@@ -2955,7 +2941,6 @@ fun HomeScreen(
             )
         }
 
-        // Now Playing Full Drawer
         AnimatedVisibility(
             visible = isFullPlayerOpen && activeTrack != null,
             enter = slideInVertically(
@@ -3003,7 +2988,6 @@ fun HomeScreen(
             }
         }
 
-        // Splash / Loading Overlay Σ-Music (Draw-On Stroke + Spark + Ripple + Glow)
         AnimatedVisibility(
             visible = uiState.isInitialSplash,
             exit = fadeOut(animationSpec = tween(durationMillis = 450))
@@ -3015,7 +2999,6 @@ fun HomeScreen(
             val titleOffsetY = remember { androidx.compose.animation.core.Animatable(24f) }
 
             LaunchedEffect(Unit) {
-                // Tunggu splash bawaan Android selesai supaya tarikan garis awal kelihatan penuh
                 delay(350L)
                 drawProgress.animateTo(
                     targetValue = 1f,
@@ -3059,7 +3042,6 @@ fun HomeScreen(
                         modifier = Modifier.size(150.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        // Cincin ripple mengembang setelah garis Σ tersambung
                         if (ringProgress.value > 0.01f) {
                             androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
                                 val maxR = size.minDimension * 0.48f
@@ -3073,7 +3055,6 @@ fun HomeScreen(
                             }
                         }
 
-                        // Glow lembut radial
                         if (glowAlpha.value > 0.01f) {
                             Box(
                                 modifier = Modifier
@@ -3118,7 +3099,6 @@ fun HomeScreen(
                             val segment = androidx.compose.ui.graphics.Path()
                             pathMeasure.getSegment(0f, stopDist, segment, true)
 
-                            // Glow di belakang garis
                             if (glowAlpha.value > 0.01f) {
                                 drawPath(
                                     path = segment,
@@ -3131,7 +3111,6 @@ fun HomeScreen(
                                 )
                             }
 
-                            // Garis utama Σ
                             if (drawProgress.value > 0.005f) {
                                 drawPath(
                                     path = segment,
@@ -3144,7 +3123,6 @@ fun HomeScreen(
                                 )
                             }
 
-                            // Titik cahaya (spark) di ujung pena selama garis digambar
                             if (drawProgress.value in 0.01f..0.99f) {
                                 val tip = pathMeasure.getPosition(stopDist)
                                 drawCircle(
@@ -3176,7 +3154,6 @@ fun HomeScreen(
             }
         }
 
-        // Dialog Pengaturan (Akun, Streak, Lirik, Riwayat, Wrapped, Server)
         if (showSettingsDialog) {
             AlertDialog(
                 onDismissRequest = { showSettingsDialog = false },
@@ -3242,7 +3219,6 @@ fun HomeScreen(
             )
         }
 
-        // Dialog Akun & Streak
         if (showAuthDialog) {
             var usernameDraft by remember { mutableStateOf(uiState.user.username) }
             var emailDraft by remember { mutableStateOf("") }
@@ -3525,7 +3501,6 @@ fun HomeScreen(
             )
         }
 
-        // Dialog Buat Playlist
         if (showCreatePlaylistDialog) {
             var plName by remember { mutableStateOf("") }
             AlertDialog(
@@ -3557,7 +3532,6 @@ fun HomeScreen(
             )
         }
 
-        // Dialog Import Playlist URL
         if (showImportPlaylistDialog) {
             var importUrl by remember { mutableStateOf("") }
             AlertDialog(
@@ -3589,7 +3563,6 @@ fun HomeScreen(
             )
         }
 
-        // Dialog Pilih Playlist untuk Tambah Lagu
         trackToAddPlaylist?.let { targetTrack ->
             var quickNewPlaylist by remember { mutableStateOf("") }
             AlertDialog(
@@ -3649,7 +3622,6 @@ fun HomeScreen(
             )
         }
 
-        // Halaman Profil Artis ala Spotify (full-screen glassmorphism overlay)
         AnimatedVisibility(
             visible = uiState.selectedArtist != null,
             enter = slideInVertically(
@@ -3725,7 +3697,6 @@ fun HomeScreen(
             }
         }
 
-        // Dialog Ganti Server URL
         if (false && showServerDialog) {
             AlertDialog(
                 onDismissRequest = { showServerDialog = false },

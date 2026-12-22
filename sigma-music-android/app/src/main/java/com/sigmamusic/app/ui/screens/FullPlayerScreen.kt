@@ -378,7 +378,6 @@ fun FullPlayerScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Reuse cached MV player from MusicPlayerManager so exiting/re-entering FullPlayerScreen doesn't re-buffer
             val targetMvId = mvVideoId ?: track.id
             val mvBuffering by playerManager.mvBuffering.collectAsState()
             val mvFirstFrameRendered by playerManager.mvFirstFrameReady.collectAsState()
@@ -490,7 +489,6 @@ fun FullPlayerScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Poster 3D mini mengambang di header tab Lirik
                             Box(
                                 modifier = Modifier
                                     .size(48.dp)
@@ -773,7 +771,6 @@ fun FullPlayerScreen(
                                     clip = false
                                 }
                         ) {
-                            // Bayangan/glow kedalaman di belakang poster 3D
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -867,7 +864,6 @@ fun FullPlayerScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Custom Apple Music-style thin pill scrubber (no M3 thumb line or stop dot)
             val displayFraction = sliderValue.coerceIn(0f, 1f)
             val displayPosMs = if (isDragging && durationMs > 0L) (dragFraction * durationMs).toLong() else positionMs
             val remainingMs = (durationMs - displayPosMs).coerceAtLeast(0L)
@@ -1094,7 +1090,6 @@ private fun shareLyricPoster(
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        // 1. Ambient blurred background dengan CENTER-CROP asli (anti gepeng)
         canvas.drawColor(0xFF0A0A0C.toInt())
         if (coverBitmap != null && coverBitmap.width > 0 && coverBitmap.height > 0) {
             val bgSrc = centerCropSrcRect(coverBitmap.width, coverBitmap.height, w.toFloat(), h.toFloat())
@@ -1115,7 +1110,6 @@ private fun shareLyricPoster(
         }
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), scrimPaint)
 
-        // 2. Ukur tinggi lirik dulu biar tinggi card pas & proporsional (nggak melompong)
         val cardLeft = 88f
         val cardRight = w - 88f
         val innerPad = 60f
@@ -1157,7 +1151,6 @@ private fun shareLyricPoster(
         val cardTop = (h - totalCardH) / 2f
         val cardRect = RectF(cardLeft, cardTop, cardRight, cardTop + totalCardH)
 
-        // 3. Card glassmorphism
         val cardRadius = 48f
         val cardFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x26FFFFFF }
         val cardBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1168,7 +1161,6 @@ private fun shareLyricPoster(
         canvas.drawRoundRect(cardRect, cardRadius, cardRadius, cardFill)
         canvas.drawRoundRect(cardRect, cardRadius, cardRadius, cardBorder)
 
-        // 4. Cover art 1:1 dengan CENTER-CROP asli
         val artTop = cardTop + innerPad
         val artRect = RectF(contentX, artTop, contentX + artSize, artTop + artSize)
         if (coverBitmap != null && coverBitmap.width > 0 && coverBitmap.height > 0) {
@@ -1199,14 +1191,12 @@ private fun shareLyricPoster(
         canvas.drawText(title.take(22), metaX, artTop + 64f, titlePaint)
         canvas.drawText(artist.take(26), metaX, artTop + 112f, artistPaint)
 
-        // Garis pemisah tipis
         val divY = artTop + artSize + 36f
         canvas.drawLine(contentX, divY, cardRight - innerPad, divY, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0x26FFFFFF
             strokeWidth = 2f
         })
 
-        // 5. Render lirik
         var cursorY = divY + 46f
         lyricLayouts.forEach { layout ->
             canvas.save()
@@ -1222,7 +1212,6 @@ private fun shareLyricPoster(
             canvas.restore()
         }
 
-        // 6. Progress bar & footer Σ-MUSIC
         val barY = cardRect.bottom - innerPad - 78f
         val barW = cardRight - cardLeft - innerPad * 2
         val barFg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xEEFFFFFF.toInt() }

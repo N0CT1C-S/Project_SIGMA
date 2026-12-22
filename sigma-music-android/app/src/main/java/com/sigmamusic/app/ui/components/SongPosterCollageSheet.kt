@@ -192,7 +192,6 @@ fun SongPosterCollageSheet(
                 .padding(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Top bar ala referensi
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -259,7 +258,6 @@ fun SongPosterCollageSheet(
                 }
             }
 
-            // Bar kontrol Story + Acak + Play
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -308,7 +306,6 @@ fun SongPosterCollageSheet(
                 }
             }
 
-            // Canvas Preview 9:16: 3D tilt halus + ambient light yang lembut
             val infiniteTransition = rememberInfiniteTransition(label = "collage_live_shimmer")
             val posterTiltX by infiniteTransition.animateFloat(
                 initialValue = -1.8f,
@@ -397,7 +394,6 @@ fun SongPosterCollageSheet(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
-                                    // Memberi perspektif 3D tanpa membuat poster terasa goyang.
                                     cameraDistance = 34f * density
                                     rotationX = if (isPreviewPlaying) posterTiltX else 0f
                                     rotationY = if (isPreviewPlaying) posterTiltY else 0f
@@ -409,7 +405,6 @@ fun SongPosterCollageSheet(
                         )
 
                         if (isPreviewPlaying && sparkleGlow) {
-                            // Ambient light sweep: tipis, hangat, dan tidak neon.
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -427,7 +422,6 @@ fun SongPosterCollageSheet(
                                         )
                                     )
                             )
-                            // Dua bokeh ambient kecil untuk memberi depth pada bidang poster.
                             Canvas(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
@@ -472,7 +466,6 @@ fun SongPosterCollageSheet(
                 }
             }
 
-            // Gaya siap
             Text("Gaya", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -521,7 +514,6 @@ fun SongPosterCollageSheet(
                 }
             }
 
-            // Susunan
             Text("Susunan", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -595,7 +587,6 @@ fun SongPosterCollageSheet(
                 }
             }
 
-            // Toolbar bawah ala referensi
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -661,7 +652,6 @@ private suspend fun renderPosterCollageBitmap(
     val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
 
-    // Background gradien
     val bgPaint = Paint().apply {
         shader = LinearGradient(
             0f, 0f, w * 0.7f, h.toFloat(),
@@ -672,7 +662,6 @@ private suspend fun renderPosterCollageBitmap(
     }
     canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), bgPaint)
 
-    // Muat cover bitmap secara paralel/berurutan ringan
     val loader = context.imageLoader
     val covers = tracks.take(6).map { track ->
         val candidates = NetworkModule.coverUrlCandidates(track.coverUrl)
@@ -787,7 +776,6 @@ private suspend fun renderPosterCollageBitmap(
             canvas.drawText(track.artist.take(24), textX, textY + 34f, artistPaint)
         }
 
-        // Mini kontrol |< || >|
         val ctrlY = rect.bottom - 38f
         val ctrlPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE6FFFFFF.toInt() }
         canvas.drawCircle(rect.centerX(), ctrlY, 16f, ctrlPaint)
@@ -821,7 +809,6 @@ private suspend fun renderPosterCollageBitmap(
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), vignette)
     }
 
-    // Watermark bawah ala referensi
     canvas.drawText(
         "Σ-Music",
         w / 2f - 62f,

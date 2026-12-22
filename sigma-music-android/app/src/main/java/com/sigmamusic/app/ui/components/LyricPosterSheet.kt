@@ -176,7 +176,6 @@ fun LyricPosterSheet(
                 }
             }
 
-            // Preview Poster
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -195,7 +194,6 @@ fun LyricPosterSheet(
                 } ?: CircularProgressIndicator(color = Color.White, modifier = Modifier.size(28.dp))
             }
 
-            // 5 Template
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -207,7 +205,6 @@ fun LyricPosterSheet(
                 }
             }
 
-            // Rasio & Tema
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -222,7 +219,6 @@ fun LyricPosterSheet(
                 }
             }
 
-            // Align & Font
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -237,7 +233,6 @@ fun LyricPosterSheet(
                 }
             }
 
-            // Toggle Konten
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -248,7 +243,6 @@ fun LyricPosterSheet(
                 FilterChipItem("Watermark", config.showWatermark) { config = config.copy(showWatermark = !config.showWatermark) }
             }
 
-            // Slider Ukuran Font
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Ukuran Font", color = Color(0xCCFFFFFF), fontSize = 12.sp)
@@ -262,7 +256,6 @@ fun LyricPosterSheet(
                 )
             }
 
-            // Jumlah Baris
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -418,7 +411,6 @@ private fun renderLyricPoster(
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     val pad = (78f * scale)
 
-    // Background per Template
     when (config.template) {
         PosterTemplate.AMBIENT_GLASS -> {
             if (cover != null) {
@@ -497,7 +489,6 @@ private fun renderLyricPoster(
         }
     }
 
-    // Frame kaca untuk Ambient Glass
     if (config.template == PosterTemplate.AMBIENT_GLASS) {
         val cardRect = RectF(pad * 0.8f, h * 0.14f, w - pad * 0.8f, h * 0.86f)
         paint.color = android.graphics.Color.argb(72, 20, 20, 28)

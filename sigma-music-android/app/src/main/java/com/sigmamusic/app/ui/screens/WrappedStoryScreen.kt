@@ -125,7 +125,6 @@ private fun shareWrappedCard(
     centerPaint.color = 0xFFE2E8F0.toInt()
     canvas.drawText("menit • ${summary.totalPlays}x putar • ${summary.uniqueArtists} artis", width / 2f, 730f, centerPaint)
 
-    // Top Artist & Track
     val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x22FFFFFF.toInt() }
     val artistRect = RectF(130f, 820f, width - 130f, 990f)
     canvas.drawRoundRect(artistRect, 36f, 36f, boxPaint)
@@ -151,7 +150,6 @@ private fun shareWrappedCard(
     centerPaint.color = 0xFFFFFFFF.toInt()
     canvas.drawText(summary.topTrack.take(30), width / 2f, 1150f, centerPaint)
 
-    // Top 5 list
     val leftPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFFFFFFF.toInt()
         textSize = 36f
@@ -303,7 +301,6 @@ fun WrappedStoryOverlay(
             )
         }
 
-        // Area tap kiri (prev) & kanan (next)
         Row(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
@@ -337,7 +334,6 @@ fun WrappedStoryOverlay(
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Header: 10 progress bar + tombol share, play/pause, close
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -406,7 +402,6 @@ fun WrappedStoryOverlay(
                 }
             }
 
-            // Konten 10 Slide
             AnimatedContent(
                 targetState = slideIndex,
                 transitionSpec = { fadeIn(tween(240, easing = LinearEasing)) togetherWith fadeOut(tween(180)) },
@@ -599,7 +594,6 @@ fun WrappedStoryOverlay(
                 }
             }
 
-            // Footer lagu pengiring sesuai section aktif
             val footerTrack = slideTrack ?: topTrackDto
             if (footerTrack != null) {
                 Row(

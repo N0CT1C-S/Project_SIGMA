@@ -194,7 +194,6 @@ export default function App() {
       })
       .catch((err) => {
         if (err.name !== "AbortError") {
-          // gagal ambil lirik
         }
       })
       .finally(() => {
@@ -277,7 +276,6 @@ export default function App() {
     try {
       const lines = computedLyricLines.map((l) => l.text);
       const data = await apiTranslateLyrics(lines, "id");
-      // Abaikan response jika pengguna sudah pindah lagu
       if (activeTrackIdRef.current !== reqTrackId) return false;
       const translations = data.translations || [];
       const romanizations = data.romanizations || [];

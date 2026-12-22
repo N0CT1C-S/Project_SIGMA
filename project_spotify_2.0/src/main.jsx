@@ -1,4 +1,3 @@
-// Arahkan semua request /api/* ke VPS saat berjalan di aplikasi Capacitor mobile
 if (typeof window !== "undefined" && typeof window.fetch === "function") {
   const _origFetch = window.fetch.bind(window);
   const _vpsBase = "https://sigamamusic.duckdns.org";
