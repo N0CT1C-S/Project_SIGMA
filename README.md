@@ -14,8 +14,10 @@ Aplikasi streaming musik berbasis **Android (Kotlin)** dan **Web/Backend** denga
 * **`project_spotify_2.0/`** — Versi web (React + Vite) & backend (Python Flask).
 * **`assets/screenshots/`** — Kumpulan screenshot preview aplikasi.
 
+## Backend
+
 ## Tech Stack
 
 * **Android:** Kotlin, Jetpack Compose, Retrofit, Media3 / ExoPlayer
 * **Web:** React, Vite, Capacitor
-* **Backend:** Python, Flask
+* **Backend:** Rust & Python (Flask)
