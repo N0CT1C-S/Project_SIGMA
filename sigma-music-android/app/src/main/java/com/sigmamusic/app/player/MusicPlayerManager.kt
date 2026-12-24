@@ -2,6 +2,7 @@ package com.sigmamusic.app.player
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
@@ -32,12 +33,7 @@ class MusicPlayerManager(private val appContext: Context) {
         .setReadTimeoutMs(30_000)
 
     private val loadControl = DefaultLoadControl.Builder()
-        .setBufferDurationsMs(
-            10_000, // minBufferMs
-            30_000, // maxBufferMs
-            400,    // bufferForPlaybackMs (start super instan)
-            1_000   // bufferForPlaybackAfterRebufferMs
-        )
+        .setBufferDurationsMs(10_000, 30_000, 400, 1_000)
         .build()
 
     val player: ExoPlayer = ExoPlayer.Builder(appContext)
@@ -64,6 +60,7 @@ class MusicPlayerManager(private val appContext: Context) {
 
     var onTrackCompleted: (() -> Unit)? = null
     private var retryAttemptedForId: String? = null
+    private var currentTrackId: String? = null
 
     private var mvPlayerInstance: ExoPlayer? = null
     private var cachedMvVideoId: String? = null
@@ -152,16 +149,23 @@ class MusicPlayerManager(private val appContext: Context) {
             _isBuffering.value = (state == Player.STATE_BUFFERING)
             if (state == Player.STATE_READY) {
                 _playerError.value = null
-        retryAttemptedForId = null
+                retryAttemptedForId = null
             } else if (state == Player.STATE_ENDED) {
                 onTrackCompleted?.invoke()
             }
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            val id = currentTrackId
+            if (id != null && retryAttemptedForId != id) {
+                retryAttemptedForId = id
+                player.prepare()
+                player.play()
+                return
+            }
             _isBuffering.value = false
             _isPlaying.value = false
-            _playerError.value = "Gagal memutar audio (${error.errorCodeName}): cek koneksi server Flask"
+            _playerError.value = "Gagal memutar audio (${error.errorCodeName}): cek koneksi server backend"
         }
     }
 
@@ -175,13 +179,17 @@ class MusicPlayerManager(private val appContext: Context) {
 
     fun playTrack(track: TrackDto) {
         _playerError.value = null
+        currentTrackId = track.id
+        retryAttemptedForId = null
         if (cachedMvVideoId != null && cachedMvVideoId != track.id) {
             releaseMvPlayer()
         }
         val streamUrl = NetworkModule.buildStreamUrl(track.id)
+        val artUri = track.coverUrl?.takeIf { it.isNotBlank() }?.let { runCatching { Uri.parse(it) }.getOrNull() }
         val metadata = MediaMetadata.Builder()
             .setTitle(track.title)
             .setArtist(track.artist)
+            .setArtworkUri(artUri)
             .build()
 
         val mediaItem = MediaItem.Builder()
@@ -212,6 +220,14 @@ class MusicPlayerManager(private val appContext: Context) {
 
     fun seekTo(positionMs: Long) {
         player.seekTo(positionMs.coerceAtLeast(0L))
+    }
+
+    fun setShuffleEnabled(enabled: Boolean) {
+        player.shuffleModeEnabled = enabled
+    }
+
+    fun setRepeatMode(mode: Int) {
+        player.repeatMode = mode
     }
 
     fun currentPositionMs(): Long = player.currentPosition.coerceAtLeast(0L)

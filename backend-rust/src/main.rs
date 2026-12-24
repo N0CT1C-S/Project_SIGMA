@@ -2403,9 +2403,12 @@ async fn upload_profile_media(
     let safe_user = if safe_user.is_empty() { "user".to_string() } else { safe_user };
     let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let fname = format!("{}_{}_{}{}", safe_user, kind, ts, ext);
-    let upload_dir = "/var/www/monoplay/backend/uploads";
-    let _ = tokio::fs::create_dir_all(upload_dir).await;
-    let save_path = format!("{}/{}", upload_dir, fname);
+    let upload_dir = std::path::Path::new(&state.db_path)
+        .parent()
+        .unwrap_or_else(|| std::path::Path::new("."))
+        .join("uploads");
+    let _ = tokio::fs::create_dir_all(&upload_dir).await;
+    let save_path = upload_dir.join(&fname);
     if tokio::fs::write(&save_path, &file_bytes).await.is_err() {
         return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": "Gagal menyimpan file." })));
     }
@@ -2428,5 +2431,37 @@ async fn upload_profile_media(
         Ok(Ok(Some(user))) => (StatusCode::OK, Json(json!({ "url": media_url, "type": kind, "user": user }))),
         Ok(Ok(None)) => (StatusCode::NOT_FOUND, Json(json!({ "error": "User tidak ditemukan." }))),
         _ => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": "Gagal update profil." }))),
+    }
+}
+
+
+async fn serve_upload(
+    State(state): State<AppState>,
+    axum::extract::Path(fname): axum::extract::Path<String>,
+) -> impl IntoResponse {
+    if fname.contains("..") || fname.contains('/') || fname.contains('\\') {
+        return (StatusCode::BAD_REQUEST, [(axum::http::header::CONTENT_TYPE, "text/plain")], Vec::new());
+    }
+    let path = std::path::Path::new(&state.db_path)
+        .parent()
+        .unwrap_or_else(|| std::path::Path::new("."))
+        .join("uploads")
+        .join(&fname);
+    match tokio::fs::read(&path).await {
+        Ok(bytes) => {
+            let ct = if fname.ends_with(".mp4") {
+                "video/mp4"
+            } else if fname.ends_with(".webm") {
+                "video/webm"
+            } else if fname.ends_with(".png") {
+                "image/png"
+            } else if fname.ends_with(".webp") {
+                "image/webp"
+            } else {
+                "image/jpeg"
+            };
+            (StatusCode::OK, [(axum::http::header::CONTENT_TYPE, ct)], bytes)
+        }
+        Err(_) => (StatusCode::NOT_FOUND, [(axum::http::header::CONTENT_TYPE, "text/plain")], Vec::new()),
     }
 }

@@ -252,16 +252,7 @@ class MainMusicViewModel(
                     put("name", displayName.trim().ifBlank { inferredUsername })
                     put("email", inferredEmail)
                 }
-                val res = runCatching { apiService.authGoogle(payload) }.getOrElse {
-                    apiService.authEmail(
-                        buildJsonObject {
-                            put("mode", "login")
-                            put("provider", "google")
-                            put("username", inferredUsername)
-                            put("email", inferredEmail)
-                        }
-                    )
-                }
+                val res = apiService.authGoogle(payload)
                 val profile = NetworkModule.parseUserProfile(res, inferredUsername)
                 NetworkModule.saveUserProfile(
                     appContext,
@@ -298,7 +289,15 @@ class MainMusicViewModel(
                     return@launch
                 }
                 val profile = NetworkModule.parseUserProfile(res, username.ifBlank { email.substringBefore("@") })
-                NetworkModule.saveUsername(appContext, profile.username)
+                NetworkModule.saveUserProfile(
+                    appContext,
+                    profile.username,
+                    profile.avatarUrl,
+                    profile.bannerUrl,
+                    profile.level,
+                    profile.xp,
+                    profile.streak
+                )
                 _uiState.update { it.copy(user = profile) }
                 syncUserSession(profile.username)
                 showToast("Berhasil masuk sebagai ${profile.username}")

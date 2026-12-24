@@ -172,7 +172,11 @@ fun FullPlayerScreen(
     var dragFraction by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(track.id, isPlaying) {
-        while (true) {
+        if (!isDragging) {
+            positionMs = runCatching { playerManager.currentPositionMs() }.getOrDefault(0L)
+            durationMs = runCatching { playerManager.durationMs() }.getOrDefault(0L)
+        }
+        while (isPlaying) {
             if (!isDragging) {
                 positionMs = runCatching { playerManager.currentPositionMs() }.getOrDefault(0L)
                 durationMs = runCatching { playerManager.durationMs() }.getOrDefault(0L)
